@@ -18,12 +18,13 @@ canvas#lelelilo { position: fixed; inset: 0; width: 100vw; height: 100dvh; displ
 #intro .i-help code { color: #ffe3a3; }
 #notices { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 0.9rem); z-index: 60; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
   width: max-content; max-width: min(40rem, calc(100vw - 2rem)); pointer-events: none; font: 0.86rem/1.45 ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif; }
-body:has(#ui.touch.walking) #notices { top: calc(env(safe-area-inset-top, 0px) + 4.3rem); max-width: min(30rem, calc(100vw - 2rem)); }
+body:has(#ui.touch.walking) #notices { top: calc(env(safe-area-inset-top, 0px) + 4.8rem); max-width: min(30rem, calc(100vw - 2rem)); }
 body:has(#ui .helm.on) #notices { top: calc(env(safe-area-inset-top, 0px) + 6.9rem); }
 @media (max-width: 760px) { body:has(#ui .helm.on) #notices { top: calc(env(safe-area-inset-top, 0px) + 9.4rem); } }
-.notice, .toast { pointer-events: auto; display: flex; gap: 0.8rem; align-items: center; padding: 0.6rem 0.75rem 0.6rem 1rem; border-radius: 16px; color: #fff4d6;
+body:has(#ui.touch .helm.on) #notices { top: calc(env(safe-area-inset-top, 0px) + 4.8rem + min(86px, 16.2vw)); }
+.notice, .toast { pointer-events: none; display: flex; gap: 0.8rem; align-items: center; padding: 0.6rem 0.75rem 0.6rem 1rem; border-radius: 16px; color: #fff4d6;
   background: linear-gradient(160deg, rgba(18, 34, 58, 0.96), rgba(7, 13, 24, 0.96)); border: 1.5px solid rgba(184, 134, 59, 0.75); box-shadow: 0 0.6rem 1.8rem rgba(2, 6, 14, 0.5); animation: note-in 0.3s ease-out; }
-.notice button { flex: none; padding: 0.35rem 0.95rem; border: 1.5px solid #b8863b; border-radius: 999px; background: #070d18; color: #ffe9b8; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.notice button { pointer-events: auto; flex: none; padding: 0.35rem 0.95rem; border: 1.5px solid #b8863b; border-radius: 999px; background: #070d18; color: #ffe9b8; font: inherit; font-size: 0.8rem; cursor: pointer; }
 .notice button:hover { border-color: #ffc94a; }
 .toast { padding: 0.4rem 1rem; border-radius: 999px; border-style: dashed; border-color: rgba(255, 201, 74, 0.75); color: #ffe3a3; font-size: 0.8rem; }
 @keyframes note-in { from { opacity: 0; translate: 0 -0.5rem; } }
@@ -430,9 +431,12 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 .touch-pad { position: absolute; inset: 0; pointer-events: none !important; }
 .touch-pad > * { pointer-events: auto; }
 #ui.menu-open .touch-pad, #ui.modal .touch-pad { display: none; }
-.touch-acts { position: absolute; top: calc(var(--st) + 4.4rem); right: calc(var(--sr) + 0.8rem); display: flex; gap: 0.55rem; }
 .touch-hands { position: absolute; right: calc(var(--sr) + 0.9rem); bottom: calc(var(--sb) + 0.9rem); display: flex; gap: 0.7rem; align-items: flex-end; }
 .touch-moves { position: absolute; right: calc(var(--sr) + 1.65rem); bottom: calc(var(--sb) + 6.2rem); display: flex; flex-direction: column-reverse; gap: 0.5rem; }
+@media (orientation: landscape) and (max-height: 330px) {
+  .touch-moves { right: calc(var(--sr) + 9.6rem); bottom: calc(var(--sb) + 0.9rem); }
+  body:has(#ui.touch.walking) #notices { max-width: calc(100vw - 26rem); }
+}
 .touch-fingers { position: absolute; right: calc(var(--sr) + 5.2rem); bottom: calc(var(--sb) + 6.2rem); width: 2.3rem; height: 8.8rem; border-radius: 1.15rem; display: none;
   background: linear-gradient(#0f1c2e, #070d18); border: 2px solid #b8863b; touch-action: none; }
 .touch-fingers::before { content: ''; position: absolute; left: 50%; top: 0.9rem; bottom: 0.9rem; border-left: 1.5px dashed rgba(255, 201, 74, 0.6); }
@@ -446,8 +450,9 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
   background: radial-gradient(circle at 34% 28%, #1a2f52, #0f1c2e 55%, #070d18); border: 2px solid #ffc94a; box-shadow: 0 0 0.9rem rgba(255, 201, 74, 0.45); }
 .touch-stick.on { opacity: 1; }
 .touch-turn { display: none; position: absolute; left: 50%; top: calc(var(--st) + 8.2rem); transform: translateX(-50%); margin: 0; padding: 0.35rem 0.8rem; border-radius: 999px;
-  background: rgba(7, 13, 24, 0.82); border: 1px dashed rgba(255, 201, 74, 0.55); color: #fff4d6; font-size: 0.72rem; white-space: nowrap; animation: hint-fade 1.2s ease 9s forwards; }
-@keyframes hint-fade { to { opacity: 0; } }
+  background: rgba(7, 13, 24, 0.82); border: 1px dashed rgba(255, 201, 74, 0.55); color: #fff4d6; font-size: 0.72rem; white-space: nowrap; transition: opacity 1.2s, visibility 0s; }
+.touch-pad > .touch-turn { pointer-events: none; }
+.touch-pad.told .touch-turn { opacity: 0; visibility: hidden; transition: opacity 1.2s, visibility 0s 1.2s; }
 #ui.touch .prompts { left: 50%; right: auto; translate: -50% 0; bottom: calc(var(--sb) + 0.7rem); flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; max-width: min(46vw, 28rem); gap: 0.3rem; }
 #ui.touch .prompt { font-size: 0.72rem; padding: 0.22rem 0.6rem 0.22rem 0.3rem; }
 .walk-hud.touch .breath { top: calc(var(--st) + 0.8rem); bottom: auto; }
@@ -455,14 +460,17 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 #ui.touch .g-title { font-size: 0.98rem; }
 #ui.touch .g-text { font-size: 0.76rem; line-height: 1.4; }
 @media (orientation: portrait) {
-  .touch-turn { display: block; }
-  #ui.touch.walking .prompts { top: calc(var(--st) + 4.4rem); bottom: auto; max-width: 70vw; }
-  #ui.touch .guide-card { width: calc(100vw - 1.6rem - var(--sl) - var(--sr)); top: auto; bottom: calc(var(--sb) + 15.5rem); }
+  .touch-turn { display: block; top: auto; bottom: calc(var(--sb) + 0.9rem); left: calc(var(--sl) + 0.8rem); transform: none; white-space: normal; max-width: calc(100vw - 12rem); }
+  body:has(#ui.touch.walking) { --prompts-top: calc(env(safe-area-inset-top, 0px) + 4.4rem); }
+  body:has(#ui.touch.walking .helm.on) { --prompts-top: calc(env(safe-area-inset-top, 0px) + 4.8rem + min(86px, 16.2vw)); }
+  #ui.touch.walking .prompts { top: var(--prompts-top); bottom: auto; max-width: 70vw; }
+  body:has(#ui.touch.walking) #notices, body:has(#ui.touch .helm.on) #notices { top: calc(var(--prompts-top) + var(--prompts-h, 0px) + 0.5rem); max-width: calc(100vw - 9.5rem); }
+  .walk-hud.touch .breath { left: calc(var(--sl) + 0.8rem); translate: 0 0; }
+  #ui.touch .guide-card { width: calc(100vw - 1.6rem - var(--sl) - var(--sr)); top: auto; bottom: calc(var(--sb) + 16.3rem); }
 }
 
 @media (max-width: 640px) {
   .panel, .panel.onfoot { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 62%; border-radius: 20px 20px 0 0; border-bottom: 0; animation: none; }
-  #ui.menu-open .guide-card { display: none; }
 }
 @media (max-width: 1100px) { #ui.menu-open .guide-card { display: none; } }
 #ui.touch.menu-open .guide-card { display: none; }
@@ -478,6 +486,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 .helm.on { display: block; }
 .helm { max-width: 64vw; height: auto !important; }
 @media (max-width: 760px) { .helm { top: calc(env(safe-area-inset-top, 0px) + 3.3rem); } }
+#ui.touch .helm { top: calc(var(--st) + 4.3rem); }
 </style>
 </head>
 <body>
@@ -588,7 +597,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 
   <aside class="i-card i-yours" aria-label="This device"><h2>This device</h2><ul id="i-checks"></ul></aside>
   <aside class="i-card i-asks" aria-label="Made for"><h2>Made for</h2><ul id="i-asks"></ul><p id="i-least"></p></aside>
-  <p class="i-build" id="i-build">build dc57dbe</p>
+  <p class="i-build" id="i-build">build 70101a4</p>
 </div>
 <div class="i-rim" id="i-rim" aria-hidden="true"></div>
 </div>
@@ -596,12 +605,12 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 <noscript><p style="position:fixed;inset:auto 0 12% 0;z-index:50;margin:0;text-align:center;color:#fff4d6;font:1rem system-ui,sans-serif">Los Roques is a 3D simulation: it needs JavaScript turned on.</p></noscript>
 <script type="module">
 
-  const BUILD = 'dc57dbe';
+  const BUILD = '70101a4';
   window.__lelelilo_build = BUILD;
   const $ = id => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const params = new URLSearchParams(location.search);
-  const plain = params.has('capture') || params.get('intro') === '0' || params.get('freeze') === '1' || params.get('ui') === '0';
+  const plain = params.has('capture') || params.get('intro') === '0' || params.get('plain') === '1' || params.get('ui') === '0';
   const pretend = params.get('as');
   const root = $('intro'), canvas = $('lelelilo');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -648,7 +657,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     return mobile || (coarse && !fine);
   })();
   const tips = touch ? TOUCH_TIPS : TIPS;
-  if (touch) { root.classList.add('touch'); root.querySelector('.i-keys')?.setAttribute('hidden', ''); }
+  if (touch) root.querySelector('.i-keys')?.setAttribute('hidden', '');
   try { if (localStorage.getItem('lr-tutorial')) $('i-guide').hidden = true; } catch { }
   const ui = $('ui');
   if (!plain) ui.inert = true;
@@ -818,17 +827,21 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
   async function fetchWasm(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Could not download the game (${res.status})`);
-    const total = res.headers.get('content-encoding') ? 0 : +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = [];
-    let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read(); if (done) break;
-      parts.push(value); got += value.length;
-      progress(0.15 * (total ? got / total : Math.min(1, got / 4e6)));
-    }
-    return new Response(new Blob(parts), { headers: { 'Content-Type': 'application/wasm' } });
+    const total = res.headers.get('content-encoding') ? 0 : +res.headers.get('content-length') || 0, reader = res.clone().body.getReader();
+    (async () => {
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read(); if (done) break;
+        got += value.length;
+        progress(0.15 * (total ? got / total : Math.min(1, got / 4e6)));
+      }
+    })().catch(() => {});
+    return res;
   }
 
   (async () => {
+    const loading = navigator.gpu ? Promise.all([import(`./pkg/lr.js?v=${BUILD}`), fetchWasm(`./pkg/lr_bg.wasm?v=${BUILD}`)]) : null;
+    if (loading) loading.catch(() => {});
     const why = await hasWebGPU();
     if (why) {
       $('why').textContent = why;
@@ -841,7 +854,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
       addEventListener('lelelilo-progress', e => progress(e.detail.fraction, e.detail.label));
       addEventListener('lelelilo-ready', ready, { once: true });
       addEventListener('lelelilo-tried', wayIn, { once: true });
-      const [{ default: init }, wasm] = await Promise.all([import(`./pkg/lr.js?v=${BUILD}`), fetchWasm(`./pkg/lr_bg.wasm?v=${BUILD}`)]);
+      const [{ default: init }, wasm] = await loading;
       await init({ module_or_path: wasm });
     } catch (e) { fail(e); }
   })();
