@@ -597,7 +597,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 
   <aside class="i-card i-yours" aria-label="This device"><h2>This device</h2><ul id="i-checks"></ul></aside>
   <aside class="i-card i-asks" aria-label="Made for"><h2>Made for</h2><ul id="i-asks"></ul><p id="i-least"></p></aside>
-  <p class="i-build" id="i-build">build 70101a4</p>
+  <p class="i-build" id="i-build">build 5afb862</p>
 </div>
 <div class="i-rim" id="i-rim" aria-hidden="true"></div>
 </div>
@@ -605,7 +605,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 <noscript><p style="position:fixed;inset:auto 0 12% 0;z-index:50;margin:0;text-align:center;color:#fff4d6;font:1rem system-ui,sans-serif">Los Roques is a 3D simulation: it needs JavaScript turned on.</p></noscript>
 <script type="module">
 
-  const BUILD = '70101a4';
+  const BUILD = '5afb862';
   window.__lelelilo_build = BUILD;
   const $ = id => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -823,6 +823,48 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
       return null;
     } catch (e) { return 'WebGPU could not start: ' + e.message; }
   }
+
+  window.__lrCompiling = (() => {
+    if (!navigator.gpu || !window.GPUDevice || !GPUDevice.prototype.createRenderPipelineAsync) return null;
+    const D = GPUDevice.prototype, now = { render: D.createRenderPipeline, compute: D.createComputePipeline },
+      later = { render: D.createRenderPipelineAsync, compute: D.createComputePipelineAsync };
+    const most = matchMedia('(pointer: coarse)').matches ? 3 : 64;
+    let waiting = [], going = 0, made = 0, all = 0, wrong = null, kept = null;
+    class Held {
+      constructor(device, kind, desc) { this.device = device; this.kind = kind; this.desc = desc; this.pipeline = null; }
+      have(p) { if (!this.pipeline) { this.pipeline = p; this.device = this.desc = null; } }
+      real() { if (!this.pipeline) this.have(now[this.kind].call(this.device, this.desc)); return this.pipeline; }
+      getBindGroupLayout(i) { return this.real().getBindGroupLayout(i); }
+    }
+    const next = () => {
+      while (going < most && waiting.length) {
+        const h = waiting.shift();
+        if (h.pipeline) { made++; continue; }
+        going++;
+        const name = h.desc.label || 'a pipeline';
+        later[h.kind].call(h.device, h.desc).then(p => h.have(p), e => { wrong ||= `${name}: ${e.message}`; }).then(() => {
+          going--; made++;
+          if (kept) progress(0.62 + 0.24 * made / all);
+          next();
+        });
+      }
+      if (kept && !going && !waiting.length) kept(wrong);
+    };
+    for (const P of [GPURenderPassEncoder, GPURenderBundleEncoder, GPUComputePassEncoder]) {
+      const set = P.prototype.setPipeline;
+      P.prototype.setPipeline = function (p) { return set.call(this, p instanceof Held ? p.real() : p); };
+    }
+    return {
+      begin() {
+        const hold = kind => function (desc) { const h = new Held(this, kind, desc); all++; waiting.push(h); next(); return h; };
+        D.createRenderPipeline = hold('render'); D.createComputePipeline = hold('compute');
+      },
+      end() {
+        D.createRenderPipeline = now.render; D.createComputePipeline = now.compute;
+        return new Promise(r => { kept = r; next(); });
+      },
+    };
+  })();
 
   async function fetchWasm(url) {
     const res = await fetch(url);
