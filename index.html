@@ -114,7 +114,7 @@ body:has(#ui.touch .helm.on) #notices { top: calc(env(safe-area-inset-top, 0px) 
 .i-line { margin: 0; display: flex; justify-content: center; align-items: baseline; gap: 1rem; color: var(--sand); font-size: 0.98rem; letter-spacing: 0.02em; }
 #i-label { transition: opacity 0.25s ease; }
 #i-label.swap { opacity: 0; }
-.i-line b { min-width: 3.4ch; text-align: right; color: var(--gold); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px #ffc94a59; }
+.i-line b { min-width: 4.4ch; text-align: right; color: var(--gold); font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px #ffc94a59; }
 .i-line small { margin-left: 0.1em; font-size: 0.55em; color: var(--brass); }
 .i-tip { margin: 0.75rem 0 0; min-height: 1.5em; color: var(--dim); font-size: 0.8rem; transition: opacity 0.45s ease; }
 .i-tip.swap { opacity: 0; }
@@ -567,7 +567,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     </svg>
 
     <div class="i-status" role="status" aria-live="polite">
-      <p class="i-line"><span id="i-label">Threading the needle</span><b><span id="i-pct">0</span><small>%</small></b></p>
+      <p class="i-line"><span id="i-label">Threading the needle</span><b><span id="i-pct">0</span><small id="i-tenth" aria-hidden="true"></small><small>%</small></b></p>
       <p class="i-tip" id="i-tip"></p>
     </div>
     <div class="i-go" id="i-go" hidden>
@@ -597,7 +597,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 
   <aside class="i-card i-yours" aria-label="This device"><h2>This device</h2><ul id="i-checks"></ul></aside>
   <aside class="i-card i-asks" aria-label="Made for"><h2>Made for</h2><ul id="i-asks"></ul><p id="i-least"></p></aside>
-  <p class="i-build" id="i-build">build 5afb862</p>
+  <p class="i-build" id="i-build">build 6e571ce</p>
 </div>
 <div class="i-rim" id="i-rim" aria-hidden="true"></div>
 </div>
@@ -605,7 +605,8 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 <noscript><p style="position:fixed;inset:auto 0 12% 0;z-index:50;margin:0;text-align:center;color:#fff4d6;font:1rem system-ui,sans-serif">Los Roques is a 3D simulation: it needs JavaScript turned on.</p></noscript>
 <script type="module">
 
-  const BUILD = '5afb862';
+  const BUILD = '6e571ce';
+  const BYTES = +'9860815' || 9.6e6;
   window.__lelelilo_build = BUILD;
   const $ = id => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -683,10 +684,13 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
   $('i-least').textContent = MINIMUM;
 
   const wave = $('i-wave'), reveal = $('i-reveal'), thread = $('i-thread'), needle = $('i-needle'), sun = $('i-sun');
-  const label = $('i-label'), pct = $('i-pct'), tip = $('i-tip');
+  const label = $('i-label'), pct = $('i-pct'), tenth = $('i-tenth'), tip = $('i-tip');
   const length = wave.getTotalLength();
   reveal.style.strokeDasharray = `${length} ${length}`;
-  let want = 0, shown = 0, told = performance.now(), last = performance.now(), frame = 0, painted = -1;
+  const PARTS = [0.36, 0.44, 0.7, 0.77, 0.83, 1];
+  const before = (() => { try { const v = JSON.parse(sessionStorage.getItem('lr-seam') || 'null'); sessionStorage.removeItem('lr-seam'); return v; } catch { return null; } })();
+  const from = Math.min(PARTS[4], Math.max(0, +before?.at || 0));
+  let want = 0, shown = from, reached = 0, last = performance.now(), frame = 0, painted = -1;
   const ease = t => t * t * (3 - 2 * t);
   function paint(now) {
     const d = shown * length, p = wave.getPointAtLength(d), q = wave.getPointAtLength(Math.min(length, d + 2)), along = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI;
@@ -697,7 +701,8 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     thread.style.strokeDasharray = `${loose} ${length}`; thread.style.strokeDashoffset = String(-(d - loose));
     sun.setAttribute('transform', `translate(500 ${(312 - 152 * ease(shown)).toFixed(2)})`);
     root.style.setProperty('--p', shown.toFixed(3));
-    const percent = Math.round(shown * 100);
+    const tenths = Math.round(shown * 1000), percent = Math.floor(tenths / 10);
+    tenth.textContent = tenths > 0 && tenths < 1000 ? `.${tenths % 10}` : '';
     if (percent !== painted) { painted = percent; pct.textContent = String(percent); if (!root.classList.contains('ready') && !root.classList.contains('blocked') && !root.classList.contains('failed')) document.title = `${percent} % · Los Roques`; }
   }
   function tick(now) {
@@ -705,17 +710,19 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     if (!state.open) return;
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const soft = Math.min(1, want + 0.05 * (1 - Math.exp(-(now - told) / 5000)));
-    const goal = want >= 1 ? 1 : Math.min(soft, 0.995);
+    const k = PARTS.findIndex(e => e > want), end = k < 0 ? 1 : 0.92 * PARTS[k] + 0.08 * (PARTS[k - 1] ?? 0);
+    reached = Math.max(want, reached, Math.min(PARTS[4], reached + (end - reached) * dt / 8));
+    const goal = Math.max(shown, from + (1 - from) * reached);
     shown = still ? goal : Math.min(goal, shown + Math.max((goal - shown) * (1 - Math.exp(-dt / 0.3)), Math.min(goal - shown, 0.02 * dt)));
     paint(now);
     frame = requestAnimationFrame(tick);
   }
   if (!plain) { paint(performance.now()); frame = requestAnimationFrame(tick); }
 
-  let shownStage = 'start', tipAt = 0, tipTimer = 0;
+  let shownStage = 'start', tipAt = (+before?.tip || 0) % tips.length, tipTimer = 0, again = STAGES[before?.name] ? before.name : null;
   function say(name) {
-    if (name === shownStage || !STAGES[name]) return;
+    if (again && name === 'shaders') again = null;
+    if (again || name === shownStage || !STAGES[name]) return;
     shownStage = name;
     label.classList.add('swap');
     setTimeout(() => { label.textContent = STAGES[name]; label.classList.remove('swap'); }, still ? 0 : 220);
@@ -725,8 +732,19 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     tip.classList.add('swap');
     setTimeout(() => { tip.innerHTML = tips[tipAt]; tip.classList.remove('swap'); }, still ? 0 : 420);
   }
-  if (!plain) { tip.innerHTML = tips[0]; tipTimer = setInterval(nextTip, 5200); }
-  const progress = (fraction, name) => { if (fraction > want) { want = Math.min(1, fraction); told = performance.now(); } if (name) say(name); };
+  if (!plain) { tip.innerHTML = tips[tipAt]; if (again) label.textContent = STAGES[again]; tipTimer = setInterval(nextTip, 5200); }
+  const progress = (fraction, name) => {
+    if (fraction > want) want = Math.min(1, fraction);
+    if (name) say(name);
+    if (name === 'finer' || name === 'simpler') addEventListener('pagehide', () => { try { sessionStorage.setItem('lr-seam', JSON.stringify({ at: shown, name, tip: tipAt })); } catch { } }, { once: true });
+  };
+  let got = 0;
+  const came = n => { got += n; progress(PARTS[0] * Math.min(1, got / BYTES)); };
+  window.__lrFetch = async url => {
+    const r = await fetch(url);
+    if (!r.ok || !r.body) return r;
+    return new Response(r.body.pipeThrough(new TransformStream({ transform(part, on) { came(part.length); on.enqueue(part); } })), { headers: r.headers });
+  };
 
   const soundButton = $('i-sound');
   const showSound = () => soundButton.setAttribute('aria-pressed', String(state.sound));
@@ -807,6 +825,11 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     $('failed').querySelector('h2').textContent = state.ready ? 'It stopped' : 'It could not start';
     $('errtext').textContent = String(e && e.message || e); note('failed', 'failed');
   };
+  const broke = e => {
+    const why = e.reason ?? e.error;
+    if (!state.ready && why instanceof WebAssembly.RuntimeError) setTimeout(() => { if (!state.ready && !root.classList.contains('failed')) fail(why); }, 1500);
+  };
+  addEventListener('error', broke); addEventListener('unhandledrejection', broke);
   $('again').addEventListener('click', () => { try { sessionStorage.removeItem('lr-restarts'); } catch { } location.reload(); });
 
   const LINUX = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
@@ -828,7 +851,8 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     if (!navigator.gpu || !window.GPUDevice || !GPUDevice.prototype.createRenderPipelineAsync) return null;
     const D = GPUDevice.prototype, now = { render: D.createRenderPipeline, compute: D.createComputePipeline },
       later = { render: D.createRenderPipelineAsync, compute: D.createComputePipelineAsync };
-    const most = matchMedia('(pointer: coarse)').matches ? 3 : 64;
+    const most = matchMedia('(pointer: coarse)').matches ? 3 : Math.min(16, Math.max(4, navigator.hardwareConcurrency || 4));
+    const written = new WeakMap(), write = D.createShaderModule, size = h => h.desc ? written.get((h.desc.fragment || h.desc.compute || h.desc.vertex).module) || 0 : 0;
     let waiting = [], going = 0, made = 0, all = 0, wrong = null, kept = null;
     class Held {
       constructor(device, kind, desc) { this.device = device; this.kind = kind; this.desc = desc; this.pipeline = null; }
@@ -838,13 +862,13 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     }
     const next = () => {
       while (going < most && waiting.length) {
-        const h = waiting.shift();
+        const h = waiting.splice(waiting.reduce((best, w, i) => size(w) > size(waiting[best]) ? i : best, 0), 1)[0];
         if (h.pipeline) { made++; continue; }
         going++;
         const name = h.desc.label || 'a pipeline';
         later[h.kind].call(h.device, h.desc).then(p => h.have(p), e => { wrong ||= `${name}: ${e.message}`; }).then(() => {
           going--; made++;
-          if (kept) progress(0.62 + 0.24 * made / all);
+          if (kept) progress(PARTS[1] + (PARTS[2] - PARTS[1]) * (going || waiting.length ? 0.8 * made / all : 1));
           next();
         });
       }
@@ -857,9 +881,11 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     return {
       begin() {
         const hold = kind => function (desc) { const h = new Held(this, kind, desc); all++; waiting.push(h); next(); return h; };
+        D.createShaderModule = function (d) { const m = write.call(this, d); written.set(m, d.code.length); return m; };
         D.createRenderPipeline = hold('render'); D.createComputePipeline = hold('compute');
       },
       end() {
+        D.createShaderModule = write;
         D.createRenderPipeline = now.render; D.createComputePipeline = now.compute;
         return new Promise(r => { kept = r; next(); });
       },
@@ -869,15 +895,8 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
   async function fetchWasm(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Could not download the game (${res.status})`);
-    const total = res.headers.get('content-encoding') ? 0 : +res.headers.get('content-length') || 0, reader = res.clone().body.getReader();
-    (async () => {
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read(); if (done) break;
-        got += value.length;
-        progress(0.15 * (total ? got / total : Math.min(1, got / 4e6)));
-      }
-    })().catch(() => {});
+    const reader = res.clone().body.getReader();
+    (async () => { for (;;) { const { done, value } = await reader.read(); if (done) break; came(value.length); } })().catch(() => {});
     return res;
   }
 
