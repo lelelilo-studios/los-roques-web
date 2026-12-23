@@ -597,7 +597,7 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 
   <aside class="i-card i-yours" aria-label="This device"><h2>This device</h2><ul id="i-checks"></ul></aside>
   <aside class="i-card i-asks" aria-label="Made for"><h2>Made for</h2><ul id="i-asks"></ul><p id="i-least"></p></aside>
-  <p class="i-build" id="i-build">build 6e571ce</p>
+  <p class="i-build" id="i-build">build 9ad6367</p>
 </div>
 <div class="i-rim" id="i-rim" aria-hidden="true"></div>
 </div>
@@ -605,8 +605,8 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 <noscript><p style="position:fixed;inset:auto 0 12% 0;z-index:50;margin:0;text-align:center;color:#fff4d6;font:1rem system-ui,sans-serif">Los Roques is a 3D simulation: it needs JavaScript turned on.</p></noscript>
 <script type="module">
 
-  const BUILD = '6e571ce';
-  const BYTES = +'9860815' || 9.6e6;
+  const BUILD = '9ad6367';
+  const BYTES = +'9844437' || 9.6e6;
   window.__lelelilo_build = BUILD;
   const $ = id => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -849,40 +849,75 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
 
   window.__lrCompiling = (() => {
     if (!navigator.gpu || !window.GPUDevice || !GPUDevice.prototype.createRenderPipelineAsync) return null;
+    const NEAR = /^life: life_(grass|algae|bush|cards|dropseed|mangrove|still|wrack|crabs|gulls|hermit|heron|lizards|terns|waders)\b/, LATER = /^(life: |handmesh |particles )/,
+      SOON = /^life: life_(star|silversides|head|coral|rods|jacks|reeffish|greenturtle)\b/;
     const D = GPUDevice.prototype, now = { render: D.createRenderPipeline, compute: D.createComputePipeline },
       later = { render: D.createRenderPipelineAsync, compute: D.createComputePipelineAsync };
-    const most = matchMedia('(pointer: coarse)').matches ? 3 : Math.min(16, Math.max(4, navigator.hardwareConcurrency || 4));
-    const written = new WeakMap(), write = D.createShaderModule, size = h => h.desc ? written.get((h.desc.fragment || h.desc.compute || h.desc.vertex).module) || 0 : 0;
-    let waiting = [], going = 0, made = 0, all = 0, wrong = null, kept = null;
+    const most = matchMedia('(pointer: coarse)').matches ? 3 : Math.min(6, Math.max(3, navigator.hardwareConcurrency || 4)), behind = Math.min(3, most);
+    const write = D.createShaderModule;
+    class Text {
+      constructor(device, desc) { this.device = device; this.desc = desc; this.size = desc.code.length; this.module = null; }
+      real() { return this.module ||= write.call(this.device, this.desc); }
+      getCompilationInfo() { return this.real().getCompilationInfo(); }
+    }
+    const stages = ['vertex', 'fragment', 'compute'];
+    const read = desc => { const d = { ...desc }; for (const s of stages) if (d[s]?.module instanceof Text) d[s] = { ...d[s], module: d[s].module.real() }; return d; };
+    const groups = ['first', 'near', 'rest'], waiting = { first: [], near: [], rest: [] }, left = { first: 0, near: 0, rest: 0 };
+    let going = 0, all = 0, wrong = null, kept = null, seen = null;
+    const near = new Promise(r => { seen = r; });
     class Held {
-      constructor(device, kind, desc) { this.device = device; this.kind = kind; this.desc = desc; this.pipeline = null; }
+      constructor(device, kind, desc) {
+        this.device = device; this.kind = kind; this.desc = desc; this.pipeline = null;
+        this.group = NEAR.test(desc.label) ? 'near' : LATER.test(desc.label) ? 'rest' : 'first';
+        this.size = Math.max(...stages.map(s => desc[s]?.module.size || 0)) + (SOON.test(desc.label) ? 1e9 : 0);
+      }
       have(p) { if (!this.pipeline) { this.pipeline = p; this.device = this.desc = null; } }
-      real() { if (!this.pipeline) this.have(now[this.kind].call(this.device, this.desc)); return this.pipeline; }
+      real() { if (!this.pipeline) this.have(now[this.kind].call(this.device, read(this.desc))); return this.pipeline; }
       getBindGroupLayout(i) { return this.real().getBindGroupLayout(i); }
     }
-    const next = () => {
-      while (going < most && waiting.length) {
-        const h = waiting.splice(waiting.reduce((best, w, i) => size(w) > size(waiting[best]) ? i : best, 0), 1)[0];
-        if (h.pipeline) { made++; continue; }
-        going++;
+    const start = async group => {
+      const list = waiting[group], h = list.splice(list.reduce((best, w, i) => w.size > list[best].size ? i : best, 0), 1)[0];
+      going++;
+      if (!h.pipeline) {
         const name = h.desc.label || 'a pipeline';
-        later[h.kind].call(h.device, h.desc).then(p => h.have(p), e => { wrong ||= `${name}: ${e.message}`; }).then(() => {
-          going--; made++;
-          if (kept) progress(PARTS[1] + (PARTS[2] - PARTS[1]) * (going || waiting.length ? 0.8 * made / all : 1));
-          next();
-        });
+        try { h.have(await later[h.kind].call(h.device, read(h.desc))); } catch (e) {
+          if (group === 'first') wrong ||= `${name}: ${e.message}`; else console.error(`${name}: ${e.message}`);
+        }
       }
-      if (kept && !going && !waiting.length) kept(wrong);
+      going--; left[group]--;
+      if (kept && group === 'first') progress(PARTS[1] + (PARTS[2] - PARTS[1]) * (left.first ? 0.8 * (1 - left.first / all) : 1));
+      next();
     };
-    for (const P of [GPURenderPassEncoder, GPURenderBundleEncoder, GPUComputePassEncoder]) {
+    const next = () => {
+      while (waiting.first.length && going < most) start('first');
+      if (!kept || left.first) return;
+      kept(wrong);
+      for (const g of ['near', 'rest']) while (waiting[g].length && going < behind) start(g);
+      if (!left.near) seen();
+      if (!left.near && !left.rest) whole();
+    };
+    const blank = new WeakSet(), drawing = [];
+    for (const P of [GPURenderPassEncoder, GPUComputePassEncoder]) {
       const set = P.prototype.setPipeline;
-      P.prototype.setPipeline = function (p) { return set.call(this, p instanceof Held ? p.real() : p); };
+      P.prototype.setPipeline = function (p) {
+        if (!(p instanceof Held)) return set.call(this, p);
+        if (!p.pipeline && p.group !== 'first') { blank.add(this); return; }
+        if (drawing.length) blank.delete(this);
+        return set.call(this, p.real());
+      };
+      for (const f of ['draw', 'drawIndexed', 'drawIndirect', 'drawIndexedIndirect', 'dispatchWorkgroups', 'dispatchWorkgroupsIndirect']) {
+        const real = P.prototype[f];
+        if (real) drawing.push([P.prototype, f, real]);
+      }
     }
+    const whole = () => { if (drawing.length) performance.mark('lr-whole'); for (const [P, f, real] of drawing.splice(0)) P[f] = real; };
     return {
+      near,
       begin() {
-        const hold = kind => function (desc) { const h = new Held(this, kind, desc); all++; waiting.push(h); next(); return h; };
-        D.createShaderModule = function (d) { const m = write.call(this, d); written.set(m, d.code.length); return m; };
+        const hold = kind => function (desc) { const h = new Held(this, kind, desc); if (h.group === 'first') all++; left[h.group]++; waiting[h.group].push(h); next(); return h; };
+        D.createShaderModule = function (desc) { return new Text(this, desc); };
         D.createRenderPipeline = hold('render'); D.createComputePipeline = hold('compute');
+        for (const [P, f, real] of drawing) P[f] = function (...a) { if (!blank.has(this)) real.apply(this, a); };
       },
       end() {
         D.createShaderModule = write;
@@ -912,9 +947,9 @@ dialog.about button { padding: 0.45rem 1.2rem; border: 1.5px solid var(--brass);
     }
     try {
       addEventListener('lelelilo-error', e => fail(e.detail));
-      addEventListener('lelelilo-progress', e => progress(e.detail.fraction, e.detail.label));
+      addEventListener('lelelilo-progress', e => progress(Math.min(PARTS[4], e.detail.fraction), e.detail.label));
       addEventListener('lelelilo-ready', ready, { once: true });
-      addEventListener('lelelilo-tried', wayIn, { once: true });
+      addEventListener('lelelilo-tried', () => Promise.resolve(window.__lrCompiling?.near).then(wayIn), { once: true });
       const [{ default: init }, wasm] = await loading;
       await init({ module_or_path: wasm });
     } catch (e) { fail(e); }
